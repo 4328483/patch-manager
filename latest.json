@@ -1,0 +1,8 @@
+{
+  "version": "0.1.63",
+  "url": "https://github.com/4328483/patch-manager/releases/download/v0.1.63/patch-manager-0.1.63.tar.gz",
+  "sha256": "ea7e9d11d28efe4bfc5fd0f6abc5abc7db2c1943b97a0b0d03cebae4c5af1ff0",
+  "size": 370760,
+  "firmware": ["2026.26.300.12"],
+  "notes": "行车播放新增「行驶中允许游戏」独立开关；个性功能前雾灯拆分为 3 个独立开关。"
+}
