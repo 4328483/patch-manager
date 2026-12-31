@@ -13,6 +13,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      GH_REPO: 4328483/patch-manager
     steps:
       - name: Download package
         run: curl -fL --retry 3 -o patch-manager-0.1.63.tar.gz https://aka.doubaocdn.com/s/UVfBtCrdbQ
