@@ -1,0 +1,29 @@
+name: Publish 0.1.63 package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-0.1.63.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download package
+        run: curl -fL --retry 3 -o patch-manager-0.1.63.tar.gz https://aka.doubaocdn.com/s/UVfBtCrdbQ
+      - name: Verify SHA256
+        run: echo "ea7e9d11d28efe4bfc5fd0f6abc5abc7db2c1943b97a0b0d03cebae4c5af1ff0  patch-manager-0.1.63.tar.gz" | sha256sum -c -
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.1.63 >/dev/null 2>&1; then
+            gh release upload v0.1.63 patch-manager-0.1.63.tar.gz --clobber
+          else
+            gh release create v0.1.63 patch-manager-0.1.63.tar.gz --title "v0.1.63" --notes "patch-manager 0.1.63：行车播放新增「行驶中允许游戏」独立开关；个性功能前雾灯拆分为 3 个独立开关。"
+          fi
