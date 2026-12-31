@@ -1,0 +1,38 @@
+name: refresh-readme-screenshots
+on:
+  push:
+    paths:
+      - '.github/workflows/refresh-readme-screenshots.yml'
+permissions:
+  contents: write
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc make pkg-config libfreetype-dev libx11-dev libegl1-mesa-dev libgles2-mesa-dev zlib1g-dev python3-pil xvfb fonts-noto-cjk
+      - name: Build and render clean preview pages
+        run: |
+          make -j4
+          rm -rf docs/screenshots && mkdir -p docs/screenshots
+          shot() {
+            xvfb-run -a -s "-screen 0 1600x1200x24" ./bin/patchmanagerd --shot "docs/screenshots/$2.png" --page "$1" --width 1180 --height 1040 --home /tmp/pm-shot-home
+          }
+          shot 0 home
+          shot 1 personal
+          shot 2 theater
+          shot 3 autopilot
+          shot 4 fsd-control
+          shot 8 system
+          shot 9 about
+      - name: Commit clean screenshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/screenshots
+          git diff --cached --quiet || git commit -m "Refresh README screenshots"
+          git push origin HEAD:main
