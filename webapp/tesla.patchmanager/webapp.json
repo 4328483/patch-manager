@@ -1,0 +1,29 @@
+{
+    "tesla.patchmanager":
+    {
+        "title": "Patch Manager",
+        "url": "about:blank",
+        "allowedUrls": [
+            "^about:blank$"
+        ],
+        "platforms": [ "ice", "infoz" ],
+        "regions": [ "CN" ],
+        "useBrowserDeepLink": false,
+        "showLoading": false,
+        "iconImage": "./icon_patchmanager.png",
+        "buttonImage": "./loading_patchmanager.png",
+        "showInLauncher": true,
+        "allowInDrive": true,
+        "allowedWithBaseConnectivity": true,
+        "audioChannelName": "patchmanager",
+        "canMaximizeAppWindow": false,
+        "showAppWindowTopBar": false,
+        "appWindowDefaultOpensToMaximized": false,
+        "verticalOffsetForTopAppWindowBar": 0,
+        "zoom": {
+            "default": 0.0
+        },
+        "appSignalsLoadingFinished": false,
+        "loadingTransitionMsBeforeShow": 0
+    }
+}
