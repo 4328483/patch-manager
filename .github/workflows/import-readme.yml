@@ -1,0 +1,26 @@
+name: import-readme
+on:
+  push:
+    paths:
+      - '.github/workflows/import-readme.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import README and screenshots
+        run: |
+          curl -fsSL -o /tmp/readme-shots.tar.gz https://aka.doubaocdn.com/s/U3GUBaakfy
+          rm -rf /tmp/readme-import && mkdir -p /tmp/readme-import
+          tar -xzf /tmp/readme-shots.tar.gz -C /tmp/readme-import
+          rm -rf docs/screenshots
+          mkdir -p docs
+          cp -R /tmp/readme-import/screenshots docs/screenshots
+          curl -fsSL -o README.md https://aka.doubaocdn.com/s/hju4LanPse
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/screenshots
+          git diff --cached --quiet || git commit -m "Optimize README intro and add screenshots"
+          git push
