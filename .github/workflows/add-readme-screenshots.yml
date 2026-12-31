@@ -1,0 +1,36 @@
+name: add-readme-screenshots
+on:
+  push:
+    paths:
+      - '.github/workflows/add-readme-screenshots.yml'
+permissions:
+  contents: write
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc make pkg-config libfreetype-dev libx11-dev libegl1-mesa-dev libgles2-mesa-dev zlib1g-dev python3-pil xvfb fonts-noto-cjk
+      - name: Build and render preview pages
+        run: |
+          make -j4
+          make preview
+      - name: Commit README screenshots
+        run: |
+          mkdir -p docs/screenshots
+          cp preview/home.png docs/screenshots/home.png
+          cp preview/personal.png docs/screenshots/personal.png
+          cp preview/theater.png docs/screenshots/theater.png
+          cp preview/fsd.png docs/screenshots/autopilot.png
+          cp preview/fsdctrl.png docs/screenshots/fsd-control.png
+          cp preview/sys.png docs/screenshots/system.png
+          cp preview/about.png docs/screenshots/about.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git diff --cached --quiet || git commit -m "Add README screenshots"
+          git push origin HEAD:main
