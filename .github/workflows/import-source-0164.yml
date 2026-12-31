@@ -1,0 +1,26 @@
+name: import-source-0164
+on:
+  push:
+    paths:
+      - '.github/workflows/import-source-0164.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import 0.1.64 source
+        run: |
+          curl -fsSL -o /tmp/src.tar.gz https://aka.doubaocdn.com/s/6BVILcjBA3
+          rm -rf /tmp/import && mkdir -p /tmp/import
+          tar -xzf /tmp/src.tar.gz -C /tmp/import
+          SRC=/tmp/import/patch-manager
+          rm -rf src scripts tests tools webapp
+          cp -R "$SRC/src" "$SRC/scripts" "$SRC/tests" "$SRC/tools" "$SRC/webapp" .
+          cp "$SRC/Makefile" "$SRC/install.sh" "$SRC/README.md" "$SRC/CHANGELOG.md" .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Sync 0.1.64 source"
+          git push
