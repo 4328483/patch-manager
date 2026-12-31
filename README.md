@@ -5,14 +5,20 @@
 `patchmanager-shell` 只是一个几十 KB 的薄壳，负责被特斯拉 webapp 启动器唤起并向守护进程要窗口，
 整体采用守护进程 + 薄壳 + 启动器包的原生 webapp 架构。
 
-当前版本 `0.1.63`：行车播放新增「行驶中允许游戏」独立开关，个性功能前雾灯拆分为 3 个独立开关。
+当前版本 `0.1.64`：关于页接入 GitHub 在线更新，源码同步托管于 GitHub。
 
 ### 在线更新
 - 更新入口：「关于」页 → 在线更新卡片 →「检查更新」/「立即更新」；
 - 更新清单：`https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json`
 - 安装包：GitHub Release 资产 `https://github.com/4328483/patch-manager/releases/download/vX.Y.Z/patch-manager-X.Y.Z.tar.gz`
 - 更新脚本：`scripts/update.sh`，下载后校验大小、SHA256、包内 `SHA256SUMS`，安装前自动备份，失败自动回滚旧版本；
-- 安装完成后同步启动器图标并重启 `patchmanagerd`，保留 `/var/wany/patchmanager/patch/` 等已有配置与补丁文件。
+- 安装完成后同步启动器图标并重启 `patchmanagerd`，保留 `/var/wany/patchmanager/patch/` 等已有配置与补丁文件；
+- 源码仓库：`https://github.com/4328483/patch-manager`。
+
+### 0.1.64：关于页新增 GitHub 在线更新
+- 「关于」页新增「在线更新」卡片与「检查更新 / 立即更新」按钮：读取 GitHub Raw `latest.json` 比较版本，下载 GitHub Release 安装包并自动校验大小、SHA256、包内 `SHA256SUMS`；
+- 新增 `scripts/update.sh`：安装前备份旧版本，安装失败或重启失败自动恢复；更新完成后同步启动器图标并重启 patch管理器；
+- 新增 `tests/update_check_test.sh` 覆盖版本比较、清单错误与非 HTTPS 地址拒绝。
 
 ### 0.1.63：行车播放新增「行驶中允许游戏」，前雾灯拆分为 3 个开关
 - 「行车播放」页 `01` 改名为「剧场/视频/游戏 放行许可」，并在页面最后新增 `03 行驶中允许游戏` 独立开关：按 2026.26.300.12 固件改写 `libQtCarGUI.so.1.0.0` 4 处（游戏行驶状态、嵌入式游戏窗口、前屏 Arcade 入口驻车检查、乘客占用暂停），独立放行行驶中游戏；

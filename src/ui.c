@@ -2764,6 +2764,13 @@ static void update_launch(App *a, const char *action)
     const char *ov = getenv("PATCHMANAGER_UPDATE_SCRIPT");
     if (ov && *ov) snprintf(script, sizeof script, "%s", ov);
     else snprintf(script, sizeof script, "%s/scripts/update.sh", a->home_dir);
+    if (access(script, R_OK) != 0) {
+        a->toast_kind = 3;
+        snprintf(a->toast, sizeof a->toast, "未找到更新脚本：%.110s", script);
+        a->toast_until = a->now + 5.0;
+        a->dirty = 1;
+        return;
+    }
     snprintf(log_path, sizeof log_path, "%s/update.log", dir);
 
     a->update_busy = 1;

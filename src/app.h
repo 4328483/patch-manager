@@ -13,7 +13,7 @@
 #include "sys_patch.h"
 #include "patch_mount.h"
 
-#define PM_VERSION "0.1.63"
+#define PM_VERSION "0.1.64"
 #define PM_PAGE_COUNT 10
 #define PM_PAGE_FILES_MAX 4
 #define PM_FIRMWARE_DEFAULT "2026.26.300.12"

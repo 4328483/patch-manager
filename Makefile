@@ -1,5 +1,5 @@
 # patch管理器 — 原生特斯拉 MCU（AMD）webapp（C + X11/EGL/GLES2/FreeType，无 Chromium/HTML）
-VERSION   := 0.1.63
+VERSION   := 0.1.64
 PKG       := patch-manager-$(VERSION)
 CC        ?= gcc
 OPT       ?= -O2 -g
@@ -85,7 +85,7 @@ dist: all icons
 	rm -rf dist/$(PKG)
 	mkdir -p dist/$(PKG)/bin dist/$(PKG)/scripts dist/$(PKG)/webapp/tesla.patchmanager
 	cp bin/patchmanagerd bin/patchmanager-shell dist/$(PKG)/bin/
-	cp scripts/start.sh scripts/stop.sh scripts/registerIcon.sh scripts/status.sh dist/$(PKG)/scripts/
+	cp scripts/start.sh scripts/stop.sh scripts/registerIcon.sh scripts/status.sh scripts/update.sh dist/$(PKG)/scripts/
 	cp webapp/tesla.patchmanager/* dist/$(PKG)/webapp/tesla.patchmanager/
 	cp install.sh README.md CHANGELOG.md dist/$(PKG)/
 	cd dist/$(PKG) && find bin scripts webapp -type f | sort | xargs sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS >/dev/null
