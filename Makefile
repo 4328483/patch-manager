@@ -1,5 +1,5 @@
 # patch管理器 — 原生特斯拉 MCU（AMD）webapp（C + X11/EGL/GLES2/FreeType，无 Chromium/HTML）
-VERSION   := 0.1.65
+VERSION   := 0.1.66
 PKG       := patch-manager-$(VERSION)
 CC        ?= gcc
 OPT       ?= -O2 -g
