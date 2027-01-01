@@ -1,8 +1,8 @@
 {
-  "version": "0.1.64",
-  "url": "https://github.com/4328483/patch-manager/releases/download/v0.1.64/patch-manager-0.1.64.tar.gz",
-  "sha256": "bb437d1a24f457dafff38756728600ffeca648d0e2566efabe45ed5f7c27954c",
-  "size": 384384,
+  "version": "0.1.65",
+  "url": "https://github.com/4328483/patch-manager/releases/download/v0.1.65/patch-manager-0.1.65.tar.gz",
+  "sha256": "28459a7bd1496c486fcc2e99537a6d8b5f9e3351e4a4baabe2d76cc02fa9b73c",
+  "size": 392654,
   "firmware": ["2026.26.300.12"],
-  "notes": "关于页新增 GitHub 在线更新：检查更新、下载校验、自动安装与失败回滚。"
+  "notes": "关于页新增卸载功能，修复在线更新下载失败与镜像回退。"
 }
