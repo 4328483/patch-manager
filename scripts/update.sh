@@ -4,7 +4,7 @@
 # 环境变量：
 #   PATCHMANAGER_HOME                安装目录，默认 /var/wany/patchmanager
 #   PATCHMANAGER_CURRENT_VERSION     当前版本号，默认 0.0.0
-#   PATCHMANAGER_UPDATE_MANIFEST_URL 更新清单地址（默认 GitHub Raw latest.json）
+#   PATCHMANAGER_UPDATE_MANIFEST_URL 更新清单地址（默认自动尝试国内可访问的 jsDelivr / GitHub 镜像）
 set -eu
 PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export PATH LC_ALL=C
@@ -14,7 +14,7 @@ WORK="$HOME_DIR/update"
 STATUS="$WORK/status.txt"
 MANIFEST="$WORK/latest.json"
 CURRENT="${PATCHMANAGER_CURRENT_VERSION:-0.0.0}"
-MANIFEST_URL="${PATCHMANAGER_UPDATE_MANIFEST_URL:-https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json}"
+MANIFEST_URL="${PATCHMANAGER_UPDATE_MANIFEST_URL:-}"
 LATEST=""
 NOTES=""
 
@@ -40,7 +40,7 @@ fail() {
     exit 1
 }
 
-fetch_file() {
+fetch_one() {
     url="$1"
     out="$2"
     case "$url" in
@@ -57,6 +57,40 @@ fetch_file() {
         return 1
     fi
     [ -s "$out" ]
+}
+
+# GitHub 直连在部分地区会失败：先直连，失败后依次尝试可用的镜像前缀。
+fetch_file() {
+    url="$1"
+    out="$2"
+    case "$url" in
+        https://github.com/*|https://raw.githubusercontent.com/*)
+            fetch_one "$url" "$out" && return 0
+            fetch_one "https://gh-proxy.com/$url" "$out" && return 0
+            fetch_one "https://ghproxy.net/$url" "$out" && return 0
+            return 1
+            ;;
+        *)
+            fetch_one "$url" "$out"
+            ;;
+    esac
+}
+
+# 更新清单默认从 jsDelivr CDN 获取，再回退到 GitHub 镜像和 GitHub 直连。
+fetch_manifest() {
+    if [ -n "$MANIFEST_URL" ]; then
+        fetch_file "$MANIFEST_URL" "$MANIFEST"
+        return $?
+    fi
+    for u in \
+        "https://fastly.jsdelivr.net/gh/4328483/patch-manager@main/latest.json" \
+        "https://gcore.jsdelivr.net/gh/4328483/patch-manager@main/latest.json" \
+        "https://gh-proxy.com/https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json" \
+        "https://ghproxy.net/https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json" \
+        "https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json"; do
+        if fetch_one "$u" "$MANIFEST"; then return 0; fi
+    done
+    return 1
 }
 
 json_str() {
@@ -99,7 +133,7 @@ read_manifest() {
 
 do_check() {
     write_status checking "正在检查更新…"
-    if ! fetch_file "$MANIFEST_URL" "$MANIFEST"; then
+    if ! fetch_manifest; then
         fail "检查更新失败：无法下载更新清单"
     fi
     if ! read_manifest; then
@@ -124,7 +158,7 @@ restore_backup() {
 do_apply() {
     write_status downloading "正在准备下载更新包…"
     if ! read_manifest; then
-        if ! fetch_file "$MANIFEST_URL" "$MANIFEST"; then
+        if ! fetch_manifest; then
             fail "下载更新清单失败"
         fi
         read_manifest || fail "更新清单格式错误"
