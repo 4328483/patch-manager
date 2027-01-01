@@ -1,0 +1,124 @@
+name: Build and Release patch-manager
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'webapp/**'
+      - 'tools/**'
+      - 'Makefile'
+      - 'install.sh'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '强制重新打包并覆盖已存在的 Release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read and validate version
+        id: ver
+        run: |
+          V=$(awk -F':=' '/^VERSION[[:space:]]*:=/{gsub(/[[:space:]]/,"",$2); print $2; exit}' Makefile)
+          A=$(sed -n 's/^#define PM_VERSION "\([^"]*\)"/\1/p' src/app.h)
+          [ -n "$V" ] || { echo 'Makefile VERSION is empty'; exit 1; }
+          [ "$V" = "$A" ] || { echo "Version mismatch: Makefile=$V src/app.h=$A"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Building patch-manager $V"
+
+      - name: Check existing release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.ver.outputs.version }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && [ "${{ github.event.inputs.force }}" != "true" ]; then
+            echo "Release $TAG already exists; skip publishing (use workflow_dispatch force=true to overwrite)."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install build dependencies
+        if: steps.check.outputs.exists != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc make pkg-config libfreetype-dev libx11-dev libegl1-mesa-dev libgles2-mesa-dev zlib1g-dev python3-pil
+
+      - name: Build release package
+        if: steps.check.outputs.exists != 'true'
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          make clean
+          make dist
+          TAR="patch-manager-${V}.tar.gz"
+          test -f "dist/$TAR"
+          sha256sum "dist/$TAR" > "dist/$TAR.sha256"
+          ls -l "dist/$TAR"
+          cat "dist/$TAR.sha256"
+          tar -tzf "dist/$TAR" | head -20
+
+      - name: Publish release
+        if: steps.check.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          TAG="v$V"
+          TAR="patch-manager-${V}.tar.gz"
+          NOTES=$(awk -v ver="$V" '$0 ~ "^## " ver "([[:space:]]|$)"{f=1; next} f && /^## /{exit} f{print}' CHANGELOG.md)
+          [ -n "$NOTES" ] || NOTES="patch-manager $V"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/$TAR" "dist/$TAR.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "patch-manager $TAG" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" "dist/$TAR" "dist/$TAR.sha256" --repo "$GITHUB_REPOSITORY" --title "patch-manager $TAG" --notes "$NOTES" --latest
+          fi
+
+      - name: Update latest.json
+        if: steps.check.outputs.exists != 'true'
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          TAR="patch-manager-${V}.tar.gz"
+          SHA=$(sha256sum "dist/$TAR" | cut -d' ' -f1)
+          SIZE=$(stat -c%s "dist/$TAR")
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${V}/${TAR}"
+          SUMMARY=$(awk -v ver="$V" '$0 ~ "^## " ver "([[:space:]]|$)"{f=1; next} f && /^## /{exit} f && /^- /{sub(/^- /,""); print; exit}' CHANGELOG.md)
+          [ -n "$SUMMARY" ] || SUMMARY="patch-manager $V 更新"
+          python3 - "$V" "$URL" "$SHA" "$SIZE" "$SUMMARY" <<'PY'
+          import json, sys
+          v, url, sha, size, notes = sys.argv[1:6]
+          with open("latest.json", encoding="utf-8") as f:
+              data = json.load(f)
+          data["version"] = v
+          data["url"] = url
+          data["sha256"] = sha
+          data["size"] = int(size)
+          data["notes"] = notes
+          data.setdefault("firmware", ["2026.26.300.12"])
+          with open("latest.json", "w", encoding="utf-8") as f:
+              f.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update latest.json to v${V} [skip ci]"
+            git push
+          fi
