@@ -58,11 +58,21 @@
   「补丁说明」卡片（补丁作用 / 关键函数 / 涉及文件 / 适用固件等），页脚「原生能力 · 固件 …」。
 - 交互：鼠标/触摸点按切页、收起侧栏、刷新；滚轮与拖拽滚动；键盘 ←/→ 切页、↑/↓ 滚动。
 
-![首页](preview/home.png)
+## 界面预览
 
-![欢迎动画](preview/welcome.png)
+| 首页 | 个性功能 |
+| --- | --- |
+| ![首页](docs/screenshots/home.png) | ![个性功能](docs/screenshots/personal.png) |
 
-![系统功能](preview/sys.png)
+| 行车播放 | 辅助驾驶 |
+| --- | --- |
+| ![行车播放](docs/screenshots/theater.png) | ![辅助驾驶](docs/screenshots/autopilot.png) |
+
+| FSD 控制权 | 系统功能 |
+| --- | --- |
+| ![FSD 控制权](docs/screenshots/fsd-control.png) | ![系统功能](docs/screenshots/system.png) |
+
+![关于](docs/screenshots/about.png)
 
 ## 目录
 
