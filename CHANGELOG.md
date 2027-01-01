@@ -1,5 +1,17 @@
 # 更新日志
 
+## 0.1.65 - 2027-01-01
+
+### 新增
+- 「关于」页新增「卸载 Patch管理器」卡片与二次确认：确认后后台执行 `scripts/uninstall.sh`，停止程序、删除启动器图标、解除补丁挂载恢复原厂文件、删除安装与运行目录并重启 QtCar；
+- 新增 `scripts/uninstall.sh`：仅允许标准安装目录 `/var/wany/patchmanager`，卸载前逐个取消本目录补丁挂载（失败回退 lazy umount），并记录日志 `/tmp/patchmanager-uninstall.log`；
+- `Makefile` 的发行包纳入 `scripts/uninstall.sh`。
+
+### 修复
+- 在线更新清单默认改用 jsDelivr CDN，并支持 `fastly.jsdelivr.net`、`gcore.jsdelivr.net`、`gh-proxy.com`、`ghproxy.net`、GitHub Raw 多源回退，修复车机直连 GitHub Raw 被重置导致“无法下载更新清单”；
+- GitHub 更新包直连下载失败时自动回退 `gh-proxy.com` / `ghproxy.net` 镜像；
+- 手动执行 `sh update.sh check` 未传 `PATCHMANAGER_CURRENT_VERSION` 时自动读取已安装 `patchmanagerd --version`，不再误报 `current=0.0.0`。
+
 ## 0.1.64 - 2026-12-31
 
 ### 新增
