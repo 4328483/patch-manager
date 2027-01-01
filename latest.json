@@ -1,8 +1,8 @@
 {
-  "version": "0.1.65",
-  "url": "https://github.com/4328483/patch-manager/releases/download/v0.1.65/patch-manager-0.1.65.tar.gz",
-  "sha256": "28459a7bd1496c486fcc2e99537a6d8b5f9e3351e4a4baabe2d76cc02fa9b73c",
-  "size": 392654,
+  "version": "0.1.66",
+  "url": "https://github.com/4328483/patch-manager/releases/download/v0.1.66/patch-manager-0.1.66.tar.gz",
+  "sha256": "057d57d434f00de9a23c5224b8cd5ad611d806e9f9c4bdaf34d2fdb31f42c33e",
+  "size": 392976,
   "firmware": ["2026.26.300.12"],
-  "notes": "关于页新增卸载功能，修复在线更新下载失败与镜像回退。"
+  "notes": "修复在线更新清单缓存滞后：优先使用实时镜像，apply 每次重新获取清单。"
 }
