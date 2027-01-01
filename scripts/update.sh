@@ -3,7 +3,7 @@
 # 用法：sh update.sh check | sh update.sh apply
 # 环境变量：
 #   PATCHMANAGER_HOME                安装目录，默认 /var/wany/patchmanager
-#   PATCHMANAGER_CURRENT_VERSION     当前版本号，默认 0.0.0
+#   PATCHMANAGER_CURRENT_VERSION     当前版本号（未设置时自动读取已安装的 patchmanagerd 版本）
 #   PATCHMANAGER_UPDATE_MANIFEST_URL 更新清单地址（默认自动尝试国内可访问的 jsDelivr / GitHub 镜像）
 set -eu
 PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -13,7 +13,18 @@ HOME_DIR="${PATCHMANAGER_HOME:-/var/wany/patchmanager}"
 WORK="$HOME_DIR/update"
 STATUS="$WORK/status.txt"
 MANIFEST="$WORK/latest.json"
-CURRENT="${PATCHMANAGER_CURRENT_VERSION:-0.0.0}"
+CURRENT="${PATCHMANAGER_CURRENT_VERSION:-}"
+if [ -z "$CURRENT" ]; then
+    for bin in "$HOME_DIR/bin/patchmanagerd" "/run/wany/patchmanager/patchmanagerd"; do
+        if [ -x "$bin" ]; then
+            v="$("$bin" --version 2>/dev/null | awk 'NR==1 {print $2}')"
+            case "$v" in
+                [0-9]*.[0-9]*.[0-9]*) CURRENT="$v"; break ;;
+            esac
+        fi
+    done
+fi
+CURRENT="${CURRENT:-0.0.0}"
 MANIFEST_URL="${PATCHMANAGER_UPDATE_MANIFEST_URL:-}"
 LATEST=""
 NOTES=""
