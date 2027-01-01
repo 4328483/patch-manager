@@ -725,6 +725,23 @@ static void draw_update_action_button(App *a, float x, float y, float w, float h
     if (!disabled) add_hot(a, hot, x, y, w, h);
 }
 
+static void draw_danger_action_button(App *a, float x, float y, float w, float h,
+                                      int hot, const char *label, int disabled)
+{
+    int pressed = !disabled && a->mouse_down && a->pressed_id == hot;
+    int hover = !disabled && a->has_mouse &&
+                pt_in((float)a->last_mx, (float)a->last_my, x, y, w, h);
+    float dy = pressed ? 1.0f : 0.0f;
+    uint32_t bg = disabled ? C_ACTION_BG : (pressed ? 0xC23F38FFu : (hover ? 0xF06A62FFu : C_ERR));
+    uint32_t line = disabled ? C_ACTION_LINE : (pressed ? 0xC23F38FFu : C_ERR);
+    uint32_t fg = disabled ? C_DIM : C_WHITE;
+    g2_rrect(x, y + dy, w, h, 10, bg);
+    g2_rrect_line(x, y + dy, w, h, 10, pressed ? 2.0f : 1.0f, line);
+    int tw = text_measure(label, 14, 1);
+    text_draw(x + (w - (float)tw) * 0.5f, baseline_in(y + dy, h, 14), label, 14, 1, fg);
+    if (!disabled) add_hot(a, hot, x, y, w, h);
+}
+
 static void draw_empty_state(App *a, const PageDef *pg, float x, float y, float w, float *out_h)
 {
     float desc_w = w - 80.0f;
@@ -2420,6 +2437,59 @@ static void draw_about_control(App *a, float x, float y, float w, float *out_h)
         cy += upd_h + gap;
     }
 
+    /* 卸载 Patch管理器 */
+    {
+        const float btn_w = 132.0f, btn_h = 40.0f;
+        int is_car = !strcmp(a->home_dir, "/var/wany/patchmanager");
+        char un_script[820];
+        snprintf(un_script, sizeof un_script, "%s/scripts/uninstall.sh", a->home_dir);
+        int can_uninstall = is_car && access(un_script, R_OK) == 0;
+        int busy = a->uninstall_busy || a->update_busy;
+
+        if (a->uninstall_busy) {
+            const float un_h = 108.0f;
+            g2_rrect(x, cy, w, un_h, 14, C_EMPTY_BG);
+            g2_rrect_line(x, cy, w, un_h, 14, 1.0f, C_EMPTY_LINE);
+            text_draw(x + pad, baseline_in(cy + 18.0f, 24.0f, 16), "正在卸载 Patch管理器", 16, 1, C_EMPTY_TITLE);
+            text_draw_block(x + pad, cy + 20.0f + 24.0f + 10.0f, inner_w, 22.0f,
+                            "正在恢复原厂文件并移除程序，QtCar 即将重启，请稍候…", 13, 0, C_MUTED, 0);
+            cy += un_h + gap;
+        } else if (a->uninstall_confirm && can_uninstall) {
+            const char *warn =
+                "确认卸载？将停止 Patch管理器、取消全部补丁挂载并恢复原厂文件，删除安装目录和启动器图标，"
+                "随后自动重启 QtCar（屏幕黑约 10 秒）。建议在 P 挡停车时操作。";
+            float warn_h = text_block_height(inner_w, 22.0f, warn, 13, 0);
+            float un_h = 20.0f + 24.0f + 10.0f + warn_h + 18.0f + btn_h + 20.0f;
+            g2_rrect(x, cy, w, un_h, 14, C_EMPTY_BG);
+            g2_rrect_line(x, cy, w, un_h, 14, 1.0f, C_ERR);
+            text_draw(x + pad, baseline_in(cy + 20.0f, 24.0f, 16), "确认卸载 Patch管理器？", 16, 1, C_TITLE);
+            text_draw_block(x + pad, cy + 20.0f + 24.0f + 10.0f, inner_w, 22.0f, warn, 13, 0, C_BODY, 0);
+            float bx = x + w - pad - btn_w;
+            float by = cy + un_h - 20.0f - btn_h;
+            draw_danger_action_button(a, bx, by, btn_w, btn_h, HOT_UNINSTALL_CONFIRM, "确认卸载", busy);
+            draw_update_action_button(a, bx - 10.0f - 108.0f, by, 108.0f, btn_h,
+                                      HOT_UNINSTALL_CANCEL, "取消", 0, 0);
+            cy += un_h + gap;
+        } else {
+            const char *udesc =
+                "停止程序并恢复全部原厂文件，移除启动器图标并删除 /var/wany/patchmanager 安装目录，卸载后自动重启 QtCar。";
+            float desc_w = inner_w - btn_w - 24.0f;
+            if (desc_w < 220.0f) desc_w = 220.0f;
+            float udesc_h = text_block_height(desc_w, 22.0f, udesc, 13, 0);
+            float un_h = 20.0f + 24.0f + 10.0f + udesc_h + 20.0f;
+            if (un_h < 108.0f) un_h = 108.0f;
+            g2_rrect(x, cy, w, un_h, 14, C_EMPTY_BG);
+            g2_rrect_line(x, cy, w, un_h, 14, 1.0f, C_EMPTY_LINE);
+            text_draw(x + pad, baseline_in(cy + 20.0f, 24.0f, 16), "卸载 Patch管理器", 16, 1, C_EMPTY_TITLE);
+            text_draw_block(x + pad, cy + 20.0f + 24.0f + 10.0f, desc_w, 22.0f, udesc, 13, 0, C_MUTED, 0);
+            float bx = x + w - pad - btn_w;
+            float by = cy + (un_h - btn_h) * 0.5f;
+            const char *label = can_uninstall ? "卸载" : "仅车机可用";
+            draw_danger_action_button(a, bx, by, btn_w, btn_h, HOT_UNINSTALL, label, busy || !can_uninstall);
+            cy += un_h + gap;
+        }
+    }
+
     /* 功能与使用说明 */
     typedef struct {
         const char *name;
@@ -2809,10 +2879,59 @@ static void update_launch(App *a, const char *action)
     if (p > 0) waitpid(p, NULL, 0);
 }
 
+/* 后台运行 scripts/uninstall.sh；脚本独立于守护进程，会停止本程序并恢复原厂文件 */
+static void uninstall_launch(App *a)
+{
+    if (!a->home_dir[0]) return;
+    if (strcmp(a->home_dir, "/var/wany/patchmanager") != 0) {
+        a->toast_kind = 3;
+        snprintf(a->toast, sizeof a->toast, "仅支持卸载车机上的 /var/wany/patchmanager");
+        a->toast_until = a->now + 4.0;
+        a->dirty = 1;
+        return;
+    }
+    char script[820];
+    snprintf(script, sizeof script, "%s/scripts/uninstall.sh", a->home_dir);
+    if (access(script, R_OK) != 0) {
+        a->toast_kind = 3;
+        snprintf(a->toast, sizeof a->toast, "未找到卸载脚本：%.110s", script);
+        a->toast_until = a->now + 5.0;
+        a->dirty = 1;
+        return;
+    }
+
+    a->uninstall_confirm = 0;
+    a->uninstall_busy = 1;
+    a->toast_kind = 2;
+    snprintf(a->toast, sizeof a->toast, "正在卸载 Patch管理器…");
+    a->toast_until = a->now + 10.0;
+    a->dirty = 1;
+
+    pid_t p = fork();
+    if (p == 0) {
+        setsid();
+        pid_t p2 = fork();
+        if (p2 == 0) {
+            setenv("PATCHMANAGER_HOME", a->home_dir, 1);
+            int fd = open("/dev/null", O_WRONLY);
+            if (fd >= 0) {
+                dup2(fd, STDERR_FILENO);
+                dup2(fd, STDOUT_FILENO);
+                if (fd > STDERR_FILENO) close(fd);
+            }
+            execl("/bin/sh", "sh", script, (char *)NULL);
+            _exit(127);
+        }
+        _exit(0);
+    }
+    if (p > 0) waitpid(p, NULL, 0);
+}
+
 void ui_activate(App *a, int id)
 {
     a->dirty = 1;
     if (id >= HOT_NAV_BASE && id < HOT_NAV_BASE + PM_PAGE_COUNT) {
+        if (a->page != id - HOT_NAV_BASE) a->uninstall_confirm = 0;
         a->page = id - HOT_NAV_BASE;
         a->scroll = 0;
         if (a->page == 0) patch_mounts_scan(&a->mounts);
@@ -2881,6 +3000,27 @@ void ui_activate(App *a, int id)
             a->toast_until = a->now + 3.0;
             a->dirty = 1;
         }
+        return;
+    }
+    if (id == HOT_UNINSTALL) {
+        if (a->update_busy) {
+            a->toast_kind = 2;
+            snprintf(a->toast, sizeof a->toast, "更新任务正在进行中，请稍后再卸载");
+            a->toast_until = a->now + 3.0;
+            a->dirty = 1;
+        } else {
+            a->uninstall_confirm = 1;
+            a->dirty = 1;
+        }
+        return;
+    }
+    if (id == HOT_UNINSTALL_CANCEL) {
+        a->uninstall_confirm = 0;
+        a->dirty = 1;
+        return;
+    }
+    if (id == HOT_UNINSTALL_CONFIRM) {
+        if (!a->uninstall_busy && !a->update_busy) uninstall_launch(a);
         return;
     }
     if (id == HOT_HOME_COPY) {

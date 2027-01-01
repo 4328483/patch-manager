@@ -13,7 +13,7 @@
 #include "sys_patch.h"
 #include "patch_mount.h"
 
-#define PM_VERSION "0.1.64"
+#define PM_VERSION "0.1.65"
 #define PM_PAGE_COUNT 10
 #define PM_PAGE_FILES_MAX 4
 #define PM_FIRMWARE_DEFAULT "2026.26.300.12"
@@ -30,6 +30,9 @@ enum {
     HOT_ENTER_SERVICE_MODE = 125, /* 进入维护模式：写入 GUI_serviceMode 并重启 QtCar */
     HOT_UPDATE_CHECK = 126,       /* 关于页：检查在线更新 */
     HOT_UPDATE_APPLY = 127,       /* 关于页：下载并安装在线更新 */
+    HOT_UNINSTALL = 128,          /* 关于页：展开卸载确认 */
+    HOT_UNINSTALL_CONFIRM = 129,  /* 关于页：确认卸载 */
+    HOT_UNINSTALL_CANCEL = 130,   /* 关于页：取消卸载 */
     HOT_PERSONAL_SWITCH_BASE = 1000, /* 1000+序号：个性功能各补丁开关（整行可点） */
     HOT_OTA_SWITCH_BASE = 1100,  /* 1100+序号：OTA屏蔽与弹窗各补丁开关（整行可点） */
     HOT_THEATER_SWITCH_BASE = 1300, /* 1300+序号：行车播放各补丁开关（整行可点） */
@@ -75,6 +78,8 @@ typedef struct App {
     char update_latest[32];
     char update_notes[192];
     char update_msg[192];
+    int uninstall_confirm;   /* 关于页：显示卸载确认 */
+    int uninstall_busy;      /* 关于页：已启动卸载脚本 */
     int paused;
     int dirty;               /* 请求重绘 */
     int hot_n;
