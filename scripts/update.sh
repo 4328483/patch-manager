@@ -3,7 +3,7 @@
 # 用法：sh update.sh check | sh update.sh apply
 # 环境变量：
 #   PATCHMANAGER_HOME                安装目录，默认 /var/wany/patchmanager
-#   PATCHMANAGER_CURRENT_VERSION     当前版本号（未设置时自动读取已安装的 patchmanagerd 版本）
+#   PATCHMANAGER_CURRENT_VERSION     当前版本号，默认 0.0.0
 #   PATCHMANAGER_UPDATE_MANIFEST_URL 更新清单地址（默认自动尝试国内可访问的 jsDelivr / GitHub 镜像）
 set -eu
 PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -87,17 +87,18 @@ fetch_file() {
     esac
 }
 
-# 更新清单默认从 jsDelivr CDN 获取，再回退到 GitHub 镜像和 GitHub 直连。
+# 更新清单默认优先从实时 GitHub 镜像获取，失败后再回退 jsDelivr CDN 和 GitHub 直连。
+# （jsDelivr 的 @main 缓存可能长时间滞后，不能放在首位，否则会漏掉新版本。）
 fetch_manifest() {
     if [ -n "$MANIFEST_URL" ]; then
         fetch_file "$MANIFEST_URL" "$MANIFEST"
         return $?
     fi
     for u in \
-        "https://fastly.jsdelivr.net/gh/4328483/patch-manager@main/latest.json" \
-        "https://gcore.jsdelivr.net/gh/4328483/patch-manager@main/latest.json" \
         "https://gh-proxy.com/https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json" \
         "https://ghproxy.net/https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json" \
+        "https://fastly.jsdelivr.net/gh/4328483/patch-manager@main/latest.json" \
+        "https://gcore.jsdelivr.net/gh/4328483/patch-manager@main/latest.json" \
         "https://raw.githubusercontent.com/4328483/patch-manager/main/latest.json"; do
         if fetch_one "$u" "$MANIFEST"; then return 0; fi
     done
@@ -168,12 +169,11 @@ restore_backup() {
 
 do_apply() {
     write_status downloading "正在准备下载更新包…"
-    if ! read_manifest; then
-        if ! fetch_manifest; then
-            fail "下载更新清单失败"
-        fi
-        read_manifest || fail "更新清单格式错误"
+    rm -f "$MANIFEST"
+    if ! fetch_manifest; then
+        fail "下载更新清单失败"
     fi
+    read_manifest || fail "更新清单格式错误"
     if ! version_gt "$LATEST" "$CURRENT"; then
         write_status uptodate "已是最新版本 v$CURRENT"
         return 0
