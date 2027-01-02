@@ -1,8 +1,10 @@
 {
-  "version": "0.1.66",
-  "url": "https://github.com/4328483/patch-manager/releases/download/v0.1.66/patch-manager-0.1.66.tar.gz",
-  "sha256": "057d57d434f00de9a23c5224b8cd5ad611d806e9f9c4bdaf34d2fdb31f42c33e",
-  "size": 392976,
-  "firmware": ["2026.26.300.12"],
-  "notes": "修复在线更新清单缓存滞后：优先使用实时镜像，apply 每次重新获取清单。"
+  "version": "0.1.70",
+  "url": "https://github.com/4328483/patch-manager/releases/download/v0.1.70/patch-manager-0.1.70.tar.gz",
+  "sha256": "ae74191c1e7880b9aae04fd54c524d5d976907c2bc69d683d45adfcf950e7305",
+  "size": 410471,
+  "firmware": [
+    "2026.26.300.12"
+  ],
+  "notes": "「关于/设置」页：外观主题、在线更新、卸载上移到最上方；包含 EAP 双端修复。"
 }
