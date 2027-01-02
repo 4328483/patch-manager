@@ -1,0 +1,59 @@
+name: update-v0.1.70-notes
+on:
+  push:
+    paths:
+      - '.github/workflows/update-v0.1.70-notes.yml'
+permissions:
+  contents: write
+jobs:
+  update-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          ## 0.1.70 - 2027-01-02
+
+          ### 变更
+          - 「关于/设置」页布局调整：将「外观主题」「在线更新」「卸载 Patch管理器」三张卡片上移到页面最上方，其后依次为品牌介绍、软件信息与功能说明。
+
+          ## 0.1.69 - 2027-01-02
+
+          ### 修复
+          - 修复 `01 开启EAP残血版（无自动泊车）` 用 `sdv VAPI_autopilot 2` 改成 Enhanced 后几秒又跳回 Basic：新增 `libVehicleInterface.so.1.0.0` 补丁，将 `TypedDataValue<AutopilotDataValueDataHolder>::commitPendingValueNoLock`（文件偏移 `0x1337c0`，VA `0x1347c0`）原地改为保存旧值后强制 `current=2`，使 `QtCarServer`（`com.tesla.Debug` / `sdv` 实际读写的进程）的 `VAPI_autopilot` 与 `VAPI_autopilotBase` 提交值都固定为 Enhanced；
+          - `01` 开关由 5 处扩展为 6 处（`libQtCarVAPI.so.1.0.0` 5 处 + `libVehicleInterface.so.1.0.0` 1 处），支持同时读取/写入/恢复并校验。
+
+          ### 变更
+          - 补丁挂载列表新增 `libVehicleInterface.so.1.0.0`，缺失时可从 `/usr/tesla/UI/lib` 自动复制；`factory_hash.h` 加入该库 2026.26.300.12 原厂 SHA-256；
+          - 「辅助驾驶」页与「关于/设置」页涉及文件说明补充 `libVehicleInterface.so.1.0.0`，偏移明细用 `VI` 标记该库写入点。
+
+          ## 0.1.68 - 2027-01-02
+
+          ### 新增
+          - 「辅助驾驶」页新增 `01 开启EAP残血版（无自动泊车）` 开关：修改 `libQtCarVAPI.so.1.0.0` 共 5 处（`AutopilotDataValue::commitPendingValueNoLock` 提交函数跳转至 `0x786443` 代码空洞，按对象指针同时匹配 `VAPI_autopilot` 与 `VAPI_autopilotBase`），把两者的当前枚举提交值都固定为 `2`（Enhanced）；
+          - 补丁支持逐项读取/开启/关闭与回读校验，原始机器码不一致时禁用开关。
+
+          ### 变更
+          - 删除「系统功能」页原 `04~08` 五个 AHLB / `UI_ahlbEnable` 自动远光独立测试开关，系统功能页由 8 项精简为 3 项（01 配置变化后不自动重启、02 远程摄像头访问、03 喷漆车间自定义车膜）；
+          - 「辅助驾驶」页原 01~04 顺延为 02~05（02 智能召唤距离、03 解除界面限制、04 自动换挡、05 AP 速度限制），`01` 为新增「开启EAP残血版（无自动泊车）」；
+          - 「个性功能」页将原 `03 前雾灯开关许可`、`04 前雾灯按钮显示`、`05 前雾灯车型检测` 合并为 `03 前雾灯开关`（一次写入/恢复 3 处），原 `06 个性喇叭` 顺延为 `04`，页面由 6 项精简为 4 项；
+          - 关于/设置页系统功能概览与个性功能说明文案同步调整。
+
+          ## 0.1.67 - 2027-01-02
+
+          ### 新增
+          - 「系统功能」页新增 5 个按 2026.26.300.12 固件定位的自动远光 AHLB / `UI_ahlbEnable` 独立测试开关：
+            - `04 AHLB GUI 使能恒开`：`libQtCarGUI.so.1.0.0` 偏移 `0x2cd9ec0`，`DasUtils::ahlbEnabled()` 改为恒返回 true；
+            - `05 AHLB GUI 能力判断放行`：`libQtCarGUI.so.1.0.0` 偏移 `0x3ce7290`，`VehicleUtils::hasAutoHiBeam()` 改为恒返回 true；
+            - `06 AHLB VAPI 使能恒开`：`libQtCarVAPI.so.1.0.0` 偏移 `0x799b00`，`DasUtils::ahlbEnabled()` 改为恒返回 true；
+            - `07 AHLB VAPI 能力判断放行`：`libQtCarVAPI.so.1.0.0` 偏移 `0x738790`，`VehicleUtils::hasAutoHiBeam()` 改为恒返回 true；
+            - `08 AHLB 报文位强制开启`：`libQtCarVAPI.so.1.0.0` 偏移 `0x789428`，`AutopilotControlMessage::assembleMessage()` 调用点强制返回 1；
+          - 「系统功能」页补丁项数量由 3 项扩展为 8 项，逐项独立开关、独立回读校验。
+
+          ### 变更
+          - 系统功能页说明和「关于」页功能概览同步补充 AHLB 自动远光测试项；
+          - 固件版本号继续优先从车机系统文件 `/etc/customer-version` 或 `/usr/tesla/UI/bin/customerVersion.txt` 读取，界面左下角显示实际固件版本。
+          EOF
+          gh release edit v0.1.70 --repo 4328483/patch-manager --notes-file notes.md --latest
